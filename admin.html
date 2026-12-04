@@ -1,0 +1,400 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY MARKET | لوحة الإدارة</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;padding:20px;
+ font-family:Arial,sans-serif;
+ background:#101d35;color:white
+}
+.container{max-width:750px;margin:auto}
+h1{color:#e5bd65;text-align:center}
+.card{
+ background:#172944;padding:18px;
+ border-radius:14px;margin:15px 0
+}
+input,textarea,button{
+ width:100%;padding:12px;margin:7px 0;
+ border:0;border-radius:8px;font-size:15px
+}
+input,textarea{background:#f4f4f4;color:#222}
+textarea{min-height:75px}
+button{
+ background:#d9ad50;color:#101d35;
+ font-weight:bold;cursor:pointer
+}
+button.secondary{background:#314866;color:white}
+button.delete{background:#a93636;color:white}
+.product{
+ background:#203653;padding:13px;
+ border-radius:10px;margin:10px 0
+}
+.product img{
+ width:75px;height:75px;object-fit:cover;
+ border-radius:8px
+}
+.actions{display:flex;gap:8px}
+.actions button{flex:1}
+#dashboard{display:none}
+#message{text-align:center;color:#f4cf75}
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>MY MARKET</h1>
+<p style="text-align:center">لوحة الإدارة</p>
+
+<div class="card" id="loginBox">
+<h3>تسجيل دخول المدير</h3>
+<input id="email" type="email" placeholder="البريد الإلكتروني">
+<input id="password" type="password" placeholder="كلمة المرور">
+<button id="loginBtn">دخول</button>
+<button class="secondary" id="forgotBtn">نسيت كلمة المرور؟</button>
+</div>
+
+<div class="card" id="resetBox" style="display:none">
+<h3>تعيين كلمة مرور جديدة</h3>
+<input id="newPassword" type="password" placeholder="كلمة المرور الجديدة">
+<input id="confirmPassword" type="password" placeholder="تأكيد كلمة المرور">
+<button id="updatePasswordBtn">حفظ كلمة المرور</button>
+</div>
+
+<p id="message"></p>
+
+<div id="dashboard">
+
+<div class="card">
+<h3>إضافة / تعديل منتج</h3>
+
+<input id="productName" placeholder="اسم المنتج">
+<textarea id="description" placeholder="وصف المنتج"></textarea>
+<input id="price" type="number" min="0" step="0.01" placeholder="السعر">
+<input id="category" placeholder="القسم">
+<input id="stock" type="number" min="0" placeholder="الكمية المتاحة">
+<input id="imageUrl" type="url" placeholder="رابط صورة المنتج">
+
+<input
+ id="imageFile"
+ type="file"
+ accept="image/jpeg,image/png,image/webp"
+>
+
+<button type="button" class="secondary" id="uploadImageBtn">
+ رفع الصورة من الجهاز
+</button>
+
+<p id="imageUploadStatus"></p>
+<label>
+<input id="active" type="checkbox" checked style="width:auto">
+ المنتج نشط
+</label>
+
+<button id="saveBtn">حفظ المنتج</button>
+<button class="secondary" id="cancelBtn">إلغاء التعديل</button>
+</div>
+
+<div class="card">
+<h3>المنتجات</h3>
+<div id="productsList">جاري التحميل...</div>
+</div>
+
+<button class="secondary" id="logoutBtn">تسجيل الخروج</button>
+</div>
+
+</div>
+
+<script type="module">
+import { createClient } from
+'https://esm.sh/@supabase/supabase-js@2';
+
+const SUPABASE_URL =
+'https://hznrizmmnjehampwwtes.supabase.co';
+
+const SUPABASE_KEY =
+'sb_publishable_5toqasshqqJsLXqNaFEV4Q_N4pPWzu-';
+
+const supabase = createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let editingId = null;
+// استعادة كلمة المرور
+$('forgotBtn').addEventListener('click', async () => {
+ const email = $('email').value.trim();
+
+ if (!email) {
+  message('اكتب بريدك الإلكتروني الأول');
+  return;
+ }
+
+ message('جاري إرسال رابط الاستعادة...');
+
+ const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  redirectTo: 'https://mowsh26-ui.github.io/hamoksha.github.io/admin.html'
+ });
+
+ if (error) {
+  message('خطأ: ' + error.message);
+ } else {
+  message('تم إرسال رابط الاستعادة إلى بريدك الإلكتروني');
+ }
+});
+
+// اكتشاف رابط الاستعادة وإظهار شاشة كلمة المرور الجديدة
+supabase.auth.onAuthStateChange((event, session) => {
+ if (event === 'PASSWORD_RECOVERY') {
+  $('loginBox').style.display = 'none';
+  $('dashboard').style.display = 'none';
+  $('resetBox').style.display = 'block';
+ }
+});
+
+// حفظ كلمة المرور الجديدة
+$('updatePasswordBtn').addEventListener('click', async () => {
+ const password = $('newPassword').value;
+ const confirm = $('confirmPassword').value;
+
+ if (password.length < 8) {
+  message('كلمة المرور لازم تكون 8 أحرف على الأقل');
+  return;
+ }
+
+ if (password !== confirm) {
+  message('كلمتا المرور غير متطابقتين');
+  return;
+ }
+
+ message('جاري تحديث كلمة المرور...');
+
+ const { error } = await supabase.auth.updateUser({
+  password: password
+ });
+
+ if (error) {
+  message('تعذر تحديث كلمة المرور: ' + error.message);
+  return;
+ }
+
+ $('resetBox').style.display = 'none';
+ $('loginBox').style.display = 'block';
+ $('password').value = '';
+ message('تم تغيير كلمة المرور بنجاح. سجل دخولك الآن.');
+});
+function message(text){
+ $('message').textContent = text;
+}
+
+function escapeHTML(value){
+ return String(value ?? '').replace(/[&<>"']/g, char => ({
+ '&':'&amp;',
+ '<':'&lt;',
+ '>':'&gt;',
+ '"':'&quot;',
+ "'":'&#39;'
+})[char]);
+}
+
+async function checkAdmin(){
+ const {data:{user}} = await supabase.auth.getUser();
+
+ if(!user){
+  $('loginBox').style.display='block';
+  $('dashboard').style.display='none';
+  return false;
+ }
+
+ const {data,error} = await supabase
+  .from('admin_users')
+  .select('user_id')
+  .eq('user_id',user.id)
+  .maybeSingle();
+
+ if(error || !data){
+  await supabase.auth.signOut();
+  message('هذا الحساب ليس لديه صلاحية الإدارة');
+  return false;
+ }
+
+ $('loginBox').style.display='none';
+ $('dashboard').style.display='block';
+ await loadProducts();
+ return true;
+}
+
+$('loginBtn').addEventListener('click',async()=>{
+ message('جاري تسجيل الدخول...');
+
+ const {error} = await supabase.auth.signInWithPassword({
+  email:$('email').value.trim(),
+  password:$('password').value
+ });
+
+ if(error){
+  message('خطأ في الدخول: '+error.message);
+  return;
+ }
+
+ message('تم تسجيل الدخول');
+ await checkAdmin();
+});
+
+async function loadProducts(){
+ $('productsList').textContent='جاري تحميل المنتجات...';
+
+ const {data,error} = await supabase
+  .from('products')
+  .select('*')
+  .order('created_at',{ascending:false});
+
+ if(error){
+  $('productsList').textContent='حدث خطأ: '+error.message;
+  return;
+ }
+
+ if(!data.length){
+  $('productsList').textContent='لا توجد منتجات حتى الآن';
+  return;
+ }
+
+ $('productsList').innerHTML=data.map(p=>`
+  <div class="product">
+   <div style="display:flex;gap:12px;align-items:center">
+    ${p.image_url ? `<img src="${escapeHTML(p.image_url)}" alt="">` : ''}
+    <div>
+     <strong>${escapeHTML(p.name)}</strong>
+     <p>السعر: ${escapeHTML(p.price)}</p>
+     <p>القسم: ${escapeHTML(p.category)}</p>
+     <p>الكمية: ${escapeHTML(p.stock)}</p>
+     <p>${p.is_active?'نشط':'غير نشط'}</p>
+    </div>
+   </div>
+   <div class="actions">
+    <button data-edit="${p.id}">تعديل</button>
+    <button class="delete" data-delete="${p.id}">حذف</button>
+   </div>
+  </div>
+ `).join('');
+
+ document.querySelectorAll('[data-edit]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+   const p=data.find(x=>x.id===btn.dataset.edit);
+   if(!p)return;
+
+   editingId=p.id;
+   $('productName').value=p.name;
+   $('description').value=p.description||'';
+   $('price').value=p.price;
+   $('category').value=p.category;
+   $('stock').value=p.stock;
+   $('imageUrl').value=p.image_url||'';
+   $('active').checked=p.is_active;
+   $('saveBtn').textContent='حفظ التعديلات';
+   window.scrollTo({top:0,behavior:'smooth'});
+  });
+ });
+
+ document.querySelectorAll('[data-delete]').forEach(btn=>{
+  btn.addEventListener('click',async()=>{
+   if(!confirm('هل تريد حذف المنتج؟'))return;
+
+   const {error}=await supabase
+    .from('products')
+    .delete()
+    .eq('id',btn.dataset.delete);
+
+   if(error){
+    message('تعذر الحذف: '+error.message);
+    return;
+   }
+
+   message('تم حذف المنتج');
+   await loadProducts();
+  });
+ });
+}
+
+$('saveBtn').addEventListener('click',async()=>{
+ const name=$('productName').value.trim();
+ const category=$('category').value.trim();
+ const price=Number($('price').value);
+ const stock=Number($('stock').value);
+
+ if(!name || !category || $('price').value==='' ||
+    $('stock').value==='' || !Number.isFinite(price) ||
+    !Number.isInteger(stock) || price<0 || stock<0){
+  message('راجع اسم المنتج والقسم والسعر والكمية');
+  return;
+ }
+
+ const product={
+  name,
+  description:$('description').value.trim(),
+  price,
+  category,
+  stock,
+  image_url:$('imageUrl').value.trim()||null,
+  is_active:$('active').checked
+ };
+
+ message('جاري الحفظ...');
+
+ let result;
+
+ if(editingId){
+  result=await supabase.from('products')
+   .update(product).eq('id',editingId);
+ }else{
+  result=await supabase.from('products').insert(product);
+ }
+
+ if(result.error){
+  message('حدث خطأ: '+result.error.message);
+  return;
+ }
+
+ message('تم حفظ المنتج بنجاح');
+ resetForm();
+ await loadProducts();
+});
+
+function resetForm(){
+ editingId=null;
+ $('productName').value='';
+ $('description').value='';
+ $('price').value='';
+ $('category').value='';
+ $('stock').value='';
+ $('imageUrl').value='';
+ $('active').checked=true;
+ $('saveBtn').textContent='حفظ المنتج';
+}
+
+$('cancelBtn').addEventListener('click',resetForm);
+
+$('logoutBtn').addEventListener('click',async()=>{
+ await supabase.auth.signOut();
+ $('dashboard').style.display='none';
+ $('loginBox').style.display='block';
+ message('تم تسجيل الخروج');
+});
+
+supabase.auth.onAuthStateChange((event,session)=>{
+ if(event==='SIGNED_OUT'){
+  $('dashboard').style.display='none';
+  $('loginBox').style.display='block';
+ }
+});
+
+checkAdmin();
+</script>
+</body>
+  </html>
