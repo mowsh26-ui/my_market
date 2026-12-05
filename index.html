@@ -776,19 +776,25 @@ function goCart() {
 /* الأقسام */
 
 function renderCategories() {
-  const cats = [
-    "الكل",
-    "ملابس وإكسسوارات",
-    "شنط",
-    "أحذية",
-    "إلكترونيات",
-    "المنزل والمطبخ",
-    "العناية الشخصية",
-    "هدايا",
-    "ألعاب",
-    "كتب",
-    "متنوع"
-  ];
+  const cats = ["الكل", ...new Set(products.map(p => p.category))];
+  const container = document.getElementById("categories");
+
+  container.innerHTML = "";
+
+  cats.forEach(category => {
+    const button = document.createElement("button");
+    button.className = "chip" + (category === activeCategory ? " active" : "");
+    button.textContent = category;
+
+    button.addEventListener("click", function() {
+      activeCategory = category;
+      renderCategories();
+      renderProducts();
+    });
+
+    container.appendChild(button);
+  });
+  }
 
   const container = document.getElementById("categories");
   container.innerHTML = "";
