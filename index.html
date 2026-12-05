@@ -474,16 +474,21 @@ flex:1;
 min-width:0
 }
 
-.tag{
+.stock-badge{
 display:inline-block;
 align-self:flex-start;
-background:#fff4da;
-color:#76551c;
+background:#eef6f5;
+color:#0f6e6a;
 border-radius:20px;
 padding:4px 10px;
 font-size:11px;
 font-weight:bold;
 margin-bottom:8px
+}
+
+.stock-badge.out{
+background:#fdeaea;
+color:#9e1c1c
 }
 
 .card h4{
@@ -1082,8 +1087,11 @@ function renderProductCardsHTML(list) {
     const image = String(p.image_url || "").trim();
     const safeImage = /^https:\/\//i.test(image) ? escapeHTML(image) : "";
     const emoji = categoryEmoji[p.category] || "🛍️";
-    const stock = Number(p.stock) || 0;
+    const stock = Math.max(0, Number(p.stock) || 0);
     const available = stock > 0;
+    const stockLabel = available
+      ? `المتوفر: ${stock.toLocaleString("ar-EG")}`
+      : "غير متوفر حاليًا";
 
     return `
       <article class="card">
@@ -1095,7 +1103,7 @@ function renderProductCardsHTML(list) {
         </div>
 
         <div class="cardbody">
-          <span class="tag">${escapeHTML(p.category || "متنوع")}</span>
+          <span class="stock-badge ${available ? "" : "out"}">${escapeHTML(stockLabel)}</span>
           <h4>${escapeHTML(p.name)}</h4>
           <div class="desc">${escapeHTML(p.description || "")}</div>
           <div class="price">${formatPrice(p.price)}</div>
