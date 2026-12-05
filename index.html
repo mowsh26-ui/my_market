@@ -256,7 +256,7 @@ font-size:13px
 display:flex;
 flex-wrap:wrap;
 gap:12px;
-margin-bottom:18px;
+margin-bottom:16px;
 align-items:center
 }
 
@@ -320,11 +320,13 @@ cursor:pointer;
 outline:none
 }
 
-.categories{
+/* تنقل سريع للأقسام */
+
+.quick-cats{
 display:flex;
-gap:9px;
+gap:8px;
 overflow:auto;
-padding:4px 0 16px
+padding:4px 0 18px
 }
 
 .chip{
@@ -339,6 +341,73 @@ background:var(--navy);
 color:white
 }
 
+/* بلوكات الأقسام المتراصة فوق بعض */
+
+.category-stack{
+display:flex;
+flex-direction:column;
+gap:28px
+}
+
+.category-block{
+background:white;
+border:1px solid #e7eaf0;
+border-radius:20px;
+padding:20px;
+box-shadow:0 5px 18px #15243b08
+}
+
+.category-header{
+display:flex;
+align-items:center;
+justify-content:space-between;
+gap:12px;
+padding-bottom:14px;
+margin-bottom:16px;
+border-bottom:1px solid #edf0f5
+}
+
+.category-title-wrap{
+display:flex;
+align-items:center;
+gap:10px
+}
+
+.category-icon{
+width:42px;
+height:42px;
+border-radius:12px;
+background:#fff4da;
+display:grid;
+place-items:center;
+font-size:22px;
+flex-shrink:0
+}
+
+.category-title-wrap h3{
+margin:0;
+font-size:18px;
+color:var(--navy)
+}
+
+.category-title-wrap span{
+font-size:12px;
+color:var(--muted)
+}
+
+.enter-cat-btn{
+background:var(--navy);
+color:white;
+padding:9px 14px;
+font-size:13px;
+white-space:nowrap
+}
+
+.enter-cat-btn.back-btn{
+background:#eef2f7;
+color:var(--navy)
+}
+
 .grid{
 display:grid;
 grid-template-columns:repeat(3,1fr);
@@ -346,7 +415,7 @@ gap:16px
 }
 
 .card{
-background:white;
+background:var(--paper);
 border:1px solid #e7eaf0;
 border-radius:18px;
 overflow:hidden;
@@ -379,9 +448,9 @@ place-items:center;
 z-index:0
 }
 
-.cardbody{padding:14px}
+.cardbody{padding:14px;background:white}
 
-.card h3{
+.card h4{
 margin:0 0 8px;
 font-size:16px
 }
@@ -541,6 +610,14 @@ min-height:120px;
 font-size:65px
 }
 
+.category-block{
+padding:14px
+}
+
+.category-header{
+flex-wrap:wrap
+}
+
 .grid{grid-template-columns:repeat(2,1fr)}
 
 .photo{height:115px}
@@ -554,7 +631,7 @@ gap:10px
 
 .cardbody{padding:10px}
 
-.card h3{font-size:14px}
+.card h4{font-size:14px}
 
 .desc{font-size:11px}
 
@@ -639,12 +716,10 @@ padding:10px 6px
 <main class="wrap" id="products">
   <div class="section-head">
     <div>
-      <h2>منتجات المتجر</h2>
-      <p>جميع المنتجات المعروضة متاحة للطلب حسب المخزون، ويتم تأكيد السعر والتوافر قبل إتمام الطلب.</p>
+      <h2>أقسام المتجر</h2>
+      <p>الأقسام مرتبة فوق بعضها؛ اضغط على أي قسم للدخول إليه واختيار المنتجات، أو تصفحها مباشرة.</p>
     </div>
   </div>
-
-  <div class="categories" id="categories"></div>
 
   <div class="toolbar">
     <div class="search-box">
@@ -661,7 +736,8 @@ padding:10px 6px
     </div>
   </div>
 
-  <div class="grid" id="productGrid"></div>
+  <div class="quick-cats" id="quickCategories"></div>
+  <div class="category-stack" id="categoryStack"></div>
 </main>
 
 <footer>
@@ -724,9 +800,22 @@ const SUPABASE_KEY = "sb_publishable_5toqasshqqJsLXqNaFEV4Q_N4pPWzu-";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const ORDERED_CATEGORIES = [
+  "ملابس وإكسسوارات",
+  "شنط",
+  "أحذية",
+  "إلكترونيات",
+  "المنزل والمطبخ",
+  "العناية الشخصية",
+  "هدايا",
+  "ألعاب",
+  "كتب",
+  "متنوع"
+];
+
 let products = [];
 let cart = {};
-let activeCategory = "الكل";
+let selectedCategory = null; // null يعني عرض العشر أقسام كلها فوق بعض
 let searchQuery = "";
 let sortOrder = "newest";
 
@@ -761,8 +850,8 @@ function formatPrice(price) {
 
 /* تحميل المنتجات من Supabase */
 async function loadProducts() {
-  const grid = document.getElementById("productGrid");
-  grid.innerHTML = '<p class="muted">جاري تحميل المنتجات...</p>';
+  const stack = document.getElementById("categoryStack");
+  stack.innerHTML = '<p class="muted">جاري تحميل المنتجات...</p>';
 
   const { data, error } = await db
     .from("products")
@@ -772,7 +861,7 @@ async function loadProducts() {
 
   if (error) {
     console.error("Products error:", error);
-    grid.innerHTML = '<p class="muted">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</p>';
+    stack.innerHTML = '<p class="muted">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</p>';
     return;
   }
 
@@ -792,12 +881,8 @@ async function loadProducts() {
     }
   });
 
-  if (activeCategory !== "الكل" && !products.some(p => p.category === activeCategory)) {
-    activeCategory = "الكل";
-  }
-
-  renderCategories();
-  renderProducts();
+  renderQuickCategories();
+  renderCategoryStack();
   renderCart();
 }
 
@@ -835,6 +920,9 @@ document.addEventListener("keydown", function(event) {
 
 function goHome() {
   closeMenu();
+  selectedCategory = null;
+  renderQuickCategories();
+  renderCategoryStack();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -848,36 +936,36 @@ function goCart() {
   openCart();
 }
 
-/* الأقسام */
-function renderCategories() {
-  const cats = [
-    "الكل",
-    "ملابس وإكسسوارات",
-    "شنط",
-    "أحذية",
-    "إلكترونيات",
-    "المنزل والمطبخ",
-    "العناية الشخصية",
-    "هدايا",
-    "ألعاب",
-    "كتب",
-    "متنوع"
-  ];
+/* شريط التنقل السريع بين الأقسام */
+function enterCategory(categoryName) {
+  selectedCategory = categoryName;
+  renderQuickCategories();
+  renderCategoryStack();
+  document.getElementById("products").scrollIntoView({ behavior: "smooth" });
+}
 
-  const container = document.getElementById("categories");
+function showAllCategories() {
+  selectedCategory = null;
+  renderQuickCategories();
+  renderCategoryStack();
+  document.getElementById("products").scrollIntoView({ behavior: "smooth" });
+}
+
+function renderQuickCategories() {
+  const container = document.getElementById("quickCategories");
   container.innerHTML = "";
 
-  cats.forEach(category => {
+  const allBtn = document.createElement("button");
+  allBtn.className = "chip" + (selectedCategory === null ? " active" : "");
+  allBtn.textContent = "كل الأقسام (10)";
+  allBtn.addEventListener("click", showAllCategories);
+  container.appendChild(allBtn);
+
+  ORDERED_CATEGORIES.forEach(category => {
     const button = document.createElement("button");
-    button.className = "chip" + (category === activeCategory ? " active" : "");
-    button.textContent = category;
-
-    button.addEventListener("click", function() {
-      activeCategory = category;
-      renderCategories();
-      renderProducts();
-    });
-
+    button.className = "chip" + (selectedCategory === category ? " active" : "");
+    button.textContent = (categoryEmoji[category] || "🛍️") + " " + category;
+    button.addEventListener("click", () => enterCategory(category));
     container.appendChild(button);
   });
 }
@@ -891,44 +979,31 @@ function initSearchAndSort() {
   searchInput.addEventListener("input", function() {
     searchQuery = this.value.trim().toLowerCase();
     clearBtn.classList.toggle("visible", searchQuery.length > 0);
-    renderProducts();
+    renderCategoryStack();
   });
 
   clearBtn.addEventListener("click", function() {
     searchInput.value = "";
     searchQuery = "";
     clearBtn.classList.remove("visible");
-    renderProducts();
+    renderCategoryStack();
     searchInput.focus();
   });
 
   sortSelect.addEventListener("change", function() {
     sortOrder = this.value;
-    renderProducts();
+    renderCategoryStack();
   });
 }
 
-function getFilteredAndSortedProducts() {
-  const filtered = products.filter(p => {
-    const matchesCategory = activeCategory === "الكل" || p.category === activeCategory;
-    if (!matchesCategory) return false;
-    if (!searchQuery) return true;
-
-    const name = String(p.name || "").toLowerCase();
-    const desc = String(p.description || "").toLowerCase();
-    const cat = String(p.category || "").toLowerCase();
-
-    return name.includes(searchQuery) || desc.includes(searchQuery) || cat.includes(searchQuery);
-  });
-
-  const sorted = [...filtered];
+function sortProductList(list) {
+  const sorted = [...list];
 
   if (sortOrder === "price-asc" || sortOrder === "price-desc") {
     const dir = sortOrder === "price-asc" ? 1 : -1;
     sorted.sort((a, b) => {
       const priceA = Number(a.price) || 0;
       const priceB = Number(b.price) || 0;
-      // المنتجات ذات السعر المحدد تُرتب أولاً، والمنتجات بدون سعر ("السعر عند الطلب") تظهر في النهاية
       if (priceA <= 0 && priceB <= 0) return 0;
       if (priceA <= 0) return 1;
       if (priceB <= 0) return -1;
@@ -941,17 +1016,24 @@ function getFilteredAndSortedProducts() {
   return sorted;
 }
 
-/* عرض المنتجات */
-function renderProducts() {
-  const grid = document.getElementById("productGrid");
-  const list = getFilteredAndSortedProducts();
+function getProductsForCategory(category) {
+  const matching = products.filter(p => {
+    const matchesCat = p.category === category;
+    if (!matchesCat) return false;
+    if (!searchQuery) return true;
 
-  if (list.length === 0) {
-    grid.innerHTML = '<p class="muted">لا توجد منتجات مطابقة للبحث أو القسم الحالي.</p>';
-    return;
-  }
+    const name = String(p.name || "").toLowerCase();
+    const desc = String(p.description || "").toLowerCase();
+    const cat = String(p.category || "").toLowerCase();
 
-  grid.innerHTML = list.map(p => {
+    return name.includes(searchQuery) || desc.includes(searchQuery) || cat.includes(searchQuery);
+  });
+
+  return sortProductList(matching);
+}
+
+function renderProductCardsHTML(list) {
+  return list.map(p => {
     const image = String(p.image_url || "").trim();
     const safeImage = /^https:\/\//i.test(image) ? escapeHTML(image) : "";
     const emoji = categoryEmoji[p.category] || "🛍️";
@@ -969,7 +1051,7 @@ function renderProducts() {
 
         <div class="cardbody">
           <span class="tag">${escapeHTML(p.category || "متنوع")}</span>
-          <h3>${escapeHTML(p.name)}</h3>
+          <h4>${escapeHTML(p.name)}</h4>
           <div class="desc">${escapeHTML(p.description || "")}</div>
           <div class="price">${formatPrice(p.price)}</div>
 
@@ -980,8 +1062,54 @@ function renderProducts() {
       </article>
     `;
   }).join("");
+}
 
-  grid.querySelectorAll("[data-add]").forEach(button => {
+/* عرض الأقسام العشرة فوق بعض أو قسم واحد مختار */
+function renderCategoryStack() {
+  const stack = document.getElementById("categoryStack");
+  const categoriesToShow = selectedCategory ? [selectedCategory] : ORDERED_CATEGORIES;
+
+  stack.innerHTML = categoriesToShow.map(category => {
+    const list = getProductsForCategory(category);
+    const emoji = categoryEmoji[category] || "🛍️";
+    const isSingleView = Boolean(selectedCategory);
+
+    const actionBtn = isSingleView
+      ? `<button type="button" class="enter-cat-btn back-btn" data-all-cats>← كل الأقسام</button>`
+      : `<button type="button" class="enter-cat-btn" data-enter-cat="${escapeHTML(category)}">دخول القسم</button>`;
+
+    const bodyHTML = list.length > 0
+      ? `<div class="grid">${renderProductCardsHTML(list)}</div>`
+      : `<p class="muted">${searchQuery
+          ? "لا توجد منتجات مطابقة لبحثك في هذا القسم."
+          : "لا توجد منتجات معروضة في هذا القسم حاليًا."}</p>`;
+
+    return `
+      <section class="category-block" id="cat-${escapeHTML(category)}">
+        <div class="category-header">
+          <div class="category-title-wrap">
+            <div class="category-icon" aria-hidden="true">${emoji}</div>
+            <div>
+              <h3>${escapeHTML(category)}</h3>
+              <span>${list.length} منتج</span>
+            </div>
+          </div>
+          ${actionBtn}
+        </div>
+        ${bodyHTML}
+      </section>
+    `;
+  }).join("");
+
+  stack.querySelectorAll("[data-enter-cat]").forEach(btn => {
+    btn.addEventListener("click", () => enterCategory(btn.dataset.enterCat));
+  });
+
+  stack.querySelectorAll("[data-all-cats]").forEach(btn => {
+    btn.addEventListener("click", showAllCategories);
+  });
+
+  stack.querySelectorAll("[data-add]").forEach(button => {
     button.addEventListener("click", function() {
       addToCart(this.dataset.add);
     });
