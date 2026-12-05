@@ -320,36 +320,76 @@ cursor:pointer;
 outline:none
 }
 
-/* تنقل سريع للأقسام */
-
-.quick-cats{
+.single-cat-bar{
+margin-bottom:16px;
 display:flex;
-gap:8px;
-overflow:auto;
-padding:4px 0 18px
+align-items:center;
+justify-content:space-between;
+gap:10px
 }
 
-.chip{
+.back-btn{
 background:white;
-border:1px solid #e2e6ed;
 color:var(--navy);
-white-space:nowrap
+border:1px solid #dce1e8;
+padding:10px 14px;
+font-size:13px
 }
 
-.chip.active{
-background:var(--navy);
-color:white
+/* شبكة الأقسام: كل اتنين جنب بعض فوق بعض */
+
+.categories-grid{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:16px
 }
 
-/* بلوكات الأقسام المتراصة فوق بعض */
-
-.category-stack{
+.category-tile{
+background:white;
+border:1px solid #e7eaf0;
+border-radius:18px;
+padding:20px;
 display:flex;
-flex-direction:column;
-gap:28px
+align-items:center;
+gap:14px;
+cursor:pointer;
+box-shadow:0 5px 18px #15243b08;
+transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+text-align:right;
+width:100%
 }
 
-.category-block{
+.category-tile:hover{
+transform:translateY(-2px);
+border-color:var(--gold);
+box-shadow:0 8px 22px #15243b14
+}
+
+.category-tile:active{
+transform:scale(.99)
+}
+
+.category-icon{
+width:50px;
+height:50px;
+border-radius:14px;
+background:#fff4da;
+display:grid;
+place-items:center;
+font-size:25px;
+flex-shrink:0
+}
+
+.category-tile-title{
+margin:0;
+font-size:16px;
+font-weight:bold;
+color:var(--navy)
+}
+
+/* عرض منتجات القسم المختار */
+
+.selected-category-box{
 background:white;
 border:1px solid #e7eaf0;
 border-radius:20px;
@@ -357,54 +397,18 @@ padding:20px;
 box-shadow:0 5px 18px #15243b08
 }
 
-.category-header{
+.selected-category-header{
 display:flex;
 align-items:center;
-justify-content:space-between;
 gap:12px;
 padding-bottom:14px;
-margin-bottom:16px;
+margin-bottom:18px;
 border-bottom:1px solid #edf0f5
 }
 
-.category-title-wrap{
-display:flex;
-align-items:center;
-gap:10px
-}
-
-.category-icon{
-width:42px;
-height:42px;
-border-radius:12px;
-background:#fff4da;
-display:grid;
-place-items:center;
-font-size:22px;
-flex-shrink:0
-}
-
-.category-title-wrap h3{
+.selected-category-header h3{
 margin:0;
-font-size:18px;
-color:var(--navy)
-}
-
-.category-title-wrap span{
-font-size:12px;
-color:var(--muted)
-}
-
-.enter-cat-btn{
-background:var(--navy);
-color:white;
-padding:9px 14px;
-font-size:13px;
-white-space:nowrap
-}
-
-.enter-cat-btn.back-btn{
-background:#eef2f7;
+font-size:20px;
 color:var(--navy)
 }
 
@@ -610,12 +614,27 @@ min-height:120px;
 font-size:65px
 }
 
-.category-block{
-padding:14px
+.categories-grid{
+gap:12px
 }
 
-.category-header{
-flex-wrap:wrap
+.category-tile{
+padding:14px;
+gap:10px
+}
+
+.category-icon{
+width:42px;
+height:42px;
+font-size:21px
+}
+
+.category-tile-title{
+font-size:14px
+}
+
+.selected-category-box{
+padding:14px
 }
 
 .grid{grid-template-columns:repeat(2,1fr)}
@@ -624,6 +643,10 @@ flex-wrap:wrap
 }
 
 @media(max-width:430px){
+.categories-grid{
+grid-template-columns:1fr
+}
+
 .grid{
 grid-template-columns:repeat(2,1fr);
 gap:10px
@@ -668,7 +691,7 @@ padding:10px 6px
   </div>
 
   <button class="navbtn" onclick="goHome()">⌂ &nbsp; الرئيسية</button>
-  <button class="navbtn" onclick="goProducts()">▦ &nbsp; المنتجات</button>
+  <button class="navbtn" onclick="goProducts()">▦ &nbsp; الأقسام</button>
   <button class="navbtn" onclick="goCart()">🛒 &nbsp; السلة <span id="cartCount">0</span></button>
   <button class="navbtn" onclick="toggleFollow()">📱 &nbsp; تابعنا</button>
 
@@ -708,7 +731,7 @@ padding:10px 6px
   <div>
     <h2>كل اللي بتدور عليه<br>في مكان واحد</h2>
     <p>اكتشف منتجات متنوعة واختار اللي يناسبك. ابعت طلبك، وهنراجع التوفر والسعر مع المورد قبل تأكيده.</p>
-    <button class="gold" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">تصفح المنتجات</button>
+    <button class="gold" onclick="document.getElementById('products').scrollIntoView({behavior:'smooth'})">تصفح الأقسام</button>
   </div>
   <div class="hero-art">🛍️</div>
 </section>
@@ -717,7 +740,7 @@ padding:10px 6px
   <div class="section-head">
     <div>
       <h2>أقسام المتجر</h2>
-      <p>الأقسام مرتبة فوق بعضها؛ اضغط على أي قسم للدخول إليه واختيار المنتجات، أو تصفحها مباشرة.</p>
+      <p>اضغط على أي قسم للدخول إليه واختيار من المنتجات المعروضة.</p>
     </div>
   </div>
 
@@ -736,8 +759,7 @@ padding:10px 6px
     </div>
   </div>
 
-  <div class="quick-cats" id="quickCategories"></div>
-  <div class="category-stack" id="categoryStack"></div>
+  <div id="storeView"></div>
 </main>
 
 <footer>
@@ -815,7 +837,7 @@ const ORDERED_CATEGORIES = [
 
 let products = [];
 let cart = {};
-let selectedCategory = null; // null يعني عرض العشر أقسام كلها فوق بعض
+let selectedCategory = null;
 let searchQuery = "";
 let sortOrder = "newest";
 
@@ -850,8 +872,8 @@ function formatPrice(price) {
 
 /* تحميل المنتجات من Supabase */
 async function loadProducts() {
-  const stack = document.getElementById("categoryStack");
-  stack.innerHTML = '<p class="muted">جاري تحميل المنتجات...</p>';
+  const view = document.getElementById("storeView");
+  view.innerHTML = '<p class="muted">جاري تحميل المنتجات...</p>';
 
   const { data, error } = await db
     .from("products")
@@ -861,7 +883,7 @@ async function loadProducts() {
 
   if (error) {
     console.error("Products error:", error);
-    stack.innerHTML = '<p class="muted">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</p>';
+    view.innerHTML = '<p class="muted">حصلت مشكلة في تحميل المنتجات. حاول تحديث الصفحة.</p>';
     return;
   }
 
@@ -881,8 +903,7 @@ async function loadProducts() {
     }
   });
 
-  renderQuickCategories();
-  renderCategoryStack();
+  renderStoreView();
   renderCart();
 }
 
@@ -921,8 +942,7 @@ document.addEventListener("keydown", function(event) {
 function goHome() {
   closeMenu();
   selectedCategory = null;
-  renderQuickCategories();
-  renderCategoryStack();
+  renderStoreView();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -936,38 +956,17 @@ function goCart() {
   openCart();
 }
 
-/* شريط التنقل السريع بين الأقسام */
+/* الدخول على قسم أو الرجوع لكل الأقسام */
 function enterCategory(categoryName) {
   selectedCategory = categoryName;
-  renderQuickCategories();
-  renderCategoryStack();
+  renderStoreView();
   document.getElementById("products").scrollIntoView({ behavior: "smooth" });
 }
 
 function showAllCategories() {
   selectedCategory = null;
-  renderQuickCategories();
-  renderCategoryStack();
+  renderStoreView();
   document.getElementById("products").scrollIntoView({ behavior: "smooth" });
-}
-
-function renderQuickCategories() {
-  const container = document.getElementById("quickCategories");
-  container.innerHTML = "";
-
-  const allBtn = document.createElement("button");
-  allBtn.className = "chip" + (selectedCategory === null ? " active" : "");
-  allBtn.textContent = "كل الأقسام (10)";
-  allBtn.addEventListener("click", showAllCategories);
-  container.appendChild(allBtn);
-
-  ORDERED_CATEGORIES.forEach(category => {
-    const button = document.createElement("button");
-    button.className = "chip" + (selectedCategory === category ? " active" : "");
-    button.textContent = (categoryEmoji[category] || "🛍️") + " " + category;
-    button.addEventListener("click", () => enterCategory(category));
-    container.appendChild(button);
-  });
 }
 
 /* البحث والترتيب */
@@ -979,20 +978,20 @@ function initSearchAndSort() {
   searchInput.addEventListener("input", function() {
     searchQuery = this.value.trim().toLowerCase();
     clearBtn.classList.toggle("visible", searchQuery.length > 0);
-    renderCategoryStack();
+    renderStoreView();
   });
 
   clearBtn.addEventListener("click", function() {
     searchInput.value = "";
     searchQuery = "";
     clearBtn.classList.remove("visible");
-    renderCategoryStack();
+    renderStoreView();
     searchInput.focus();
   });
 
   sortSelect.addEventListener("change", function() {
     sortOrder = this.value;
-    renderCategoryStack();
+    renderStoreView();
   });
 }
 
@@ -1016,9 +1015,9 @@ function sortProductList(list) {
   return sorted;
 }
 
-function getProductsForCategory(category) {
+function getFilteredProducts(categoryFilter) {
   const matching = products.filter(p => {
-    const matchesCat = p.category === category;
+    const matchesCat = !categoryFilter || p.category === categoryFilter;
     if (!matchesCat) return false;
     if (!searchQuery) return true;
 
@@ -1064,19 +1063,13 @@ function renderProductCardsHTML(list) {
   }).join("");
 }
 
-/* عرض الأقسام العشرة فوق بعض أو قسم واحد مختار */
-function renderCategoryStack() {
-  const stack = document.getElementById("categoryStack");
-  const categoriesToShow = selectedCategory ? [selectedCategory] : ORDERED_CATEGORIES;
+function renderStoreView() {
+  const view = document.getElementById("storeView");
 
-  stack.innerHTML = categoriesToShow.map(category => {
-    const list = getProductsForCategory(category);
-    const emoji = categoryEmoji[category] || "🛍️";
-    const isSingleView = Boolean(selectedCategory);
-
-    const actionBtn = isSingleView
-      ? `<button type="button" class="enter-cat-btn back-btn" data-all-cats>← كل الأقسام</button>`
-      : `<button type="button" class="enter-cat-btn" data-enter-cat="${escapeHTML(category)}">دخول القسم</button>`;
+  // لو العميل دخل على قسم معين
+  if (selectedCategory) {
+    const list = getFilteredProducts(selectedCategory);
+    const emoji = categoryEmoji[selectedCategory] || "🛍️";
 
     const bodyHTML = list.length > 0
       ? `<div class="grid">${renderProductCardsHTML(list)}</div>`
@@ -1084,35 +1077,67 @@ function renderCategoryStack() {
           ? "لا توجد منتجات مطابقة لبحثك في هذا القسم."
           : "لا توجد منتجات معروضة في هذا القسم حاليًا."}</p>`;
 
-    return `
-      <section class="category-block" id="cat-${escapeHTML(category)}">
-        <div class="category-header">
-          <div class="category-title-wrap">
-            <div class="category-icon" aria-hidden="true">${emoji}</div>
-            <div>
-              <h3>${escapeHTML(category)}</h3>
-              <span>${list.length} منتج</span>
-            </div>
-          </div>
-          ${actionBtn}
+    view.innerHTML = `
+      <div class="single-cat-bar">
+        <button type="button" class="back-btn" id="backToCatsBtn">← كل الأقسام</button>
+      </div>
+      <section class="selected-category-box">
+        <div class="selected-category-header">
+          <div class="category-icon" aria-hidden="true">${emoji}</div>
+          <h3>${escapeHTML(selectedCategory)}</h3>
         </div>
         ${bodyHTML}
       </section>
     `;
-  }).join("");
 
-  stack.querySelectorAll("[data-enter-cat]").forEach(btn => {
-    btn.addEventListener("click", () => enterCategory(btn.dataset.enterCat));
-  });
-
-  stack.querySelectorAll("[data-all-cats]").forEach(btn => {
-    btn.addEventListener("click", showAllCategories);
-  });
-
-  stack.querySelectorAll("[data-add]").forEach(button => {
-    button.addEventListener("click", function() {
-      addToCart(this.dataset.add);
+    document.getElementById("backToCatsBtn").addEventListener("click", showAllCategories);
+    view.querySelectorAll("[data-add]").forEach(button => {
+      button.addEventListener("click", function() {
+        addToCart(this.dataset.add);
+      });
     });
+    return;
+  }
+
+  // لو العميل يكتب بحثًا في الصفحة الرئيسية، نعرض نتائج البحث مباشرة
+  if (searchQuery) {
+    const searchResults = getFilteredProducts(null);
+    view.innerHTML = `
+      <section class="selected-category-box">
+        <div class="selected-category-header">
+          <div class="category-icon" aria-hidden="true">🔎</div>
+          <h3>نتائج البحث</h3>
+        </div>
+        ${searchResults.length > 0
+          ? `<div class="grid">${renderProductCardsHTML(searchResults)}</div>`
+          : `<p class="muted">لا توجد منتجات مطابقة لبحثك.</p>`}
+      </section>
+    `;
+    view.querySelectorAll("[data-add]").forEach(button => {
+      button.addEventListener("click", function() {
+        addToCart(this.dataset.add);
+      });
+    });
+    return;
+  }
+
+  // العرض الأساسي: العشر أقسام كل اتنين جنب بعض فوق بعض
+  view.innerHTML = `
+    <div class="categories-grid">
+      ${ORDERED_CATEGORIES.map(category => {
+        const emoji = categoryEmoji[category] || "🛍️";
+        return `
+          <button type="button" class="category-tile" data-open-cat="${escapeHTML(category)}">
+            <div class="category-icon" aria-hidden="true">${emoji}</div>
+            <h3 class="category-tile-title">${escapeHTML(category)}</h3>
+          </button>
+        `;
+      }).join("")}
+    </div>
+  `;
+
+  view.querySelectorAll("[data-open-cat]").forEach(tile => {
+    tile.addEventListener("click", () => enterCategory(tile.dataset.openCat));
   });
 }
 
