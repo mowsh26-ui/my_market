@@ -39,11 +39,20 @@ button.delete{background:#a93636;color:white}
  border-radius:8px
 }
 .product p{margin:4px 0;font-size:14px}
+.preview-wrap{
+ margin:8px 0;
+ display:none;
+ align-items:center;
+ gap:10px
+}
+.preview-wrap img{
+ width:80px;height:80px;object-fit:cover;
+ border-radius:8px;border:1px solid #d9ad50
+}
 .actions{display:flex;gap:8px;margin-top:10px}
 .actions button{flex:1}
 #dashboard{display:none}
 #message{text-align:center;color:#f4cf75;min-height:22px}
-#imageUploadStatus{font-size:13px;color:#cfd9e8;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -56,7 +65,7 @@ button.delete{background:#a93636;color:white}
 <h3>تسجيل دخول المدير</h3>
 <input id="email" type="email" autocomplete="email" placeholder="البريد الإلكتروني">
 <input id="password" type="password" autocomplete="current-password" placeholder="كلمة المرور">
-<button id="loginBtn">دخول</button>
+<button type="button" id="loginBtn">دخول</button>
 <button type="button" class="secondary" id="forgotBtn">نسيت كلمة المرور؟</button>
 </div>
 
@@ -93,19 +102,19 @@ button.delete{background:#a93636;color:white}
 </select>
 
 <input id="stock" type="number" min="0" step="1" placeholder="الكمية المتاحة">
-<input id="imageUrl" type="url" placeholder="رابط صورة المنتج (https://...)">
 
+<label style="display:block;margin-top:10px;font-size:14px;color:#e5bd65">صورة المنتج من الجهاز</label>
 <input
  id="imageFile"
  type="file"
  accept="image/jpeg,image/png,image/webp"
 >
 
-<button type="button" class="secondary" id="uploadImageBtn">
- رفع الصورة من الجهاز
-</button>
+<div class="preview-wrap" id="previewWrap">
+ <img id="imagePreview" src="" alt="معاينة الصورة">
+ <span id="previewNote" style="font-size:13px;color:#cfd9e8"></span>
+</div>
 
-<p id="imageUploadStatus"></p>
 <label style="display:flex;align-items:center;gap:8px;margin:10px 0">
 <input id="active" type="checkbox" checked style="width:auto;margin:0">
  المنتج نشط
@@ -171,14 +180,12 @@ SUPABASE_KEY
 const $ = id => document.getElementById(id);
 
 let editingId = null;
+let existingImageUrl = null;
+let previewObjectUrl = null;
 let allProducts = [];
 
 function message(text){
  $('message').textContent = text;
-}
-
-function setUploadStatus(text){
- $('imageUploadStatus').textContent = text;
 }
 
 function escapeHTML(value){
@@ -190,6 +197,39 @@ function escapeHTML(value){
  "'":'&#39;'
 })[char]);
 }
+
+function clearPreview(){
+ if (previewObjectUrl) {
+  URL.revokeObjectURL(previewObjectUrl);
+  previewObjectUrl = null;
+ }
+ $('imagePreview').src = '';
+ $('previewNote').textContent = '';
+ $('previewWrap').style.display = 'none';
+}
+
+function showPreview(src, note){
+ if (!src) {
+  clearPreview();
+  return;
+ }
+ $('imagePreview').src = src;
+ $('previewNote').textContent = note || '';
+ $('previewWrap').style.display = 'flex';
+}
+
+$('imageFile').addEventListener('change', () => {
+ const file = $('imageFile').files && $('imageFile').files[0];
+ if (!file) {
+  showPreview(existingImageUrl, existingImageUrl ? 'الصورة الحالية للمنتج' : '');
+  return;
+ }
+ if (previewObjectUrl) {
+  URL.revokeObjectURL(previewObjectUrl);
+ }
+ previewObjectUrl = URL.createObjectURL(file);
+ showPreview(previewObjectUrl, 'سيتم رفع هذه الصورة عند الحفظ');
+});
 
 // استعادة كلمة المرور
 $('forgotBtn').addEventListener('click', async () => {
@@ -298,34 +338,20 @@ $('loginBtn').addEventListener('click',async()=>{
  await checkAdmin();
 });
 
-// رفع الصورة من الجهاز إلى Supabase Storage
-$('uploadImageBtn').addEventListener('click', async () => {
- const fileInput = $('imageFile');
- const file = fileInput.files && fileInput.files[0];
-
- if (!file) {
-  setUploadStatus('اختر صورة أولًا من الجهاز');
-  return;
- }
-
+async function uploadSelectedImage(file){
  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
  if (!allowedTypes.includes(file.type)) {
-  setUploadStatus('الصيغ المسموحة هي JPG و PNG و WEBP فقط');
-  return;
+  throw new Error('الصيغ المسموحة للصور هي JPG و PNG و WEBP فقط');
  }
 
  const maxBytes = 5 * 1024 * 1024;
  if (file.size > maxBytes) {
-  setUploadStatus('حجم الصورة يجب ألا يتجاوز 5 ميجابايت');
-  return;
+  throw new Error('حجم الصورة يجب ألا يتجاوز 5 ميجابايت');
  }
 
  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
  const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
  const filePath = `items/${fileName}`;
-
- $('uploadImageBtn').disabled = true;
- setUploadStatus('جاري رفع الصورة...');
 
  const { error: uploadError } = await supabase.storage
   .from(STORAGE_BUCKET)
@@ -334,24 +360,20 @@ $('uploadImageBtn').addEventListener('click', async () => {
    upsert: false
   });
 
- $('uploadImageBtn').disabled = false;
-
  if (uploadError) {
-  setUploadStatus('تعذر رفع الصورة: ' + uploadError.message);
-  return;
+  throw new Error('فشل رفع الصورة: ' + uploadError.message);
  }
 
  const { data: publicData } = supabase.storage
   .from(STORAGE_BUCKET)
   .getPublicUrl(filePath);
 
- if (publicData?.publicUrl) {
-  $('imageUrl').value = publicData.publicUrl;
-  setUploadStatus('تم رفع الصورة وربطها بالمنتج بنجاح');
- } else {
-  setUploadStatus('تم رفع الصورة، انسخ رابطها من Storage');
+ if (!publicData?.publicUrl) {
+  throw new Error('تعذر الحصول على رابط الصورة بعد الرفع');
  }
-});
+
+ return publicData.publicUrl;
+}
 
 function renderProductsList(){
  const selectedFilter = $('filterCategory').value;
@@ -389,15 +411,15 @@ function renderProductsList(){
    if(!p)return;
 
    editingId=p.id;
+   existingImageUrl=p.image_url||null;
    $('formTitle').textContent='تعديل منتج';
    $('productName').value=p.name;
    $('description').value=p.description||'';
    $('price').value=p.price;
    $('category').value=ALLOWED_CATEGORIES.includes(p.category) ? p.category : 'متنوع';
    $('stock').value=p.stock;
-   $('imageUrl').value=p.image_url||'';
    $('imageFile').value='';
-   setUploadStatus('');
+   showPreview(existingImageUrl, existingImageUrl ? 'الصورة الحالية (اختر ملفًا جديدًا لتغييرها)' : '');
    $('active').checked=Boolean(p.is_active);
    $('saveBtn').textContent='حفظ التعديلات';
    window.scrollTo({top:0,behavior:'smooth'});
@@ -448,7 +470,7 @@ $('saveBtn').addEventListener('click',async()=>{
  const category=$('category').value.trim();
  const price=Number($('price').value);
  const stock=Number($('stock').value);
- const imageUrl=$('imageUrl').value.trim();
+ const selectedFile=$('imageFile').files && $('imageFile').files[0];
 
  if(!name || !ALLOWED_CATEGORIES.includes(category) || $('price').value==='' ||
     $('stock').value==='' || !Number.isFinite(price) ||
@@ -457,53 +479,61 @@ $('saveBtn').addEventListener('click',async()=>{
   return;
  }
 
- if(imageUrl && !/^https:\/\//i.test(imageUrl)){
-  message('رابط الصورة يجب أن يبدأ بـ https://');
-  return;
+ $('saveBtn').disabled = true;
+
+ let finalImageUrl = existingImageUrl;
+
+ try {
+  if (selectedFile) {
+   message('جاري رفع الصورة وحفظ المنتج...');
+   finalImageUrl = await uploadSelectedImage(selectedFile);
+  } else {
+   message('جاري حفظ المنتج...');
+  }
+
+  const product={
+   name,
+   description:$('description').value.trim(),
+   price,
+   category,
+   stock,
+   image_url:finalImageUrl||null,
+   is_active:$('active').checked
+  };
+
+  let result;
+  if(editingId){
+   result=await supabase.from('products')
+    .update(product).eq('id',editingId);
+  }else{
+   result=await supabase.from('products').insert(product);
+  }
+
+  if(result.error){
+   throw new Error(result.error.message);
+  }
+
+  message('تم حفظ المنتج بنجاح');
+  resetForm();
+  await loadProducts();
+ } catch (err) {
+  message('حدث خطأ: ' + (err.message || err));
+ } finally {
+  $('saveBtn').disabled = false;
  }
-
- const product={
-  name,
-  description:$('description').value.trim(),
-  price,
-  category,
-  stock,
-  image_url:imageUrl||null,
-  is_active:$('active').checked
- };
-
- message('جاري الحفظ...');
-
- let result;
-
- if(editingId){
-  result=await supabase.from('products')
-   .update(product).eq('id',editingId);
- }else{
-  result=await supabase.from('products').insert(product);
- }
-
- if(result.error){
-  message('حدث خطأ: '+result.error.message);
-  return;
- }
-
- message('تم حفظ المنتج بنجاح');
- resetForm();
- await loadProducts();
 });
 
 function resetForm(){
  editingId=null;
+ existingImageUrl=null;
  $('formTitle').textContent='إضافة منتج جديد';
  $('productName').value='';
  $('description').value='';
  $('price').value='';
  $('category').value='';
  $('stock').value='';
- $('imageUrl').value='';
  $('imageFile').value='';
- setUploadStatus('');
+ clearPreview();
  $('active').checked=true;
  $('saveBtn').textContent='حفظ المنتج';
 }
