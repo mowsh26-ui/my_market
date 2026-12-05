@@ -717,6 +717,17 @@ async function loadProducts() {
 
 function toggleMenu() {
   const menu = document.getElementById("sideMenu");
+  const backdrop = document.getElementById("menuBackdrop");
+
+  menu.classList.toggle("active");
+  backdrop.classList.toggle("active");
+
+  document.body.classList.toggle(
+    "menu-open",
+    menu.classList.contains("active")
+  );
+}
+  const menu = document.getElementById("sideMenu");
 
   if (menu.classList.contains("active")) {
     closeMenu();
