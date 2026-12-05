@@ -415,12 +415,13 @@ font-size:18px;
 color:var(--navy)
 }
 
-/* بطاقات المنتجات (مطابقة لروح الصورة) */
+/* بطاقات المنتجات */
 
 .grid{
 display:grid;
 grid-template-columns:repeat(3,1fr);
-gap:16px
+gap:16px;
+align-items:stretch
 }
 
 .card{
@@ -430,16 +431,20 @@ border-radius:18px;
 overflow:hidden;
 box-shadow:0 5px 18px #15243b0a;
 display:flex;
-flex-direction:column
+flex-direction:column;
+min-width:0
 }
 
 .photo{
 position:relative;
-height:145px;
+width:100%;
+height:170px;
+flex-shrink:0;
+overflow:hidden;
 background:linear-gradient(135deg,#eef1f6,#f8f7f2);
 display:grid;
 place-items:center;
-font-size:58px
+font-size:54px
 }
 
 .photo img{
@@ -448,6 +453,7 @@ z-index:1;
 width:100%;
 height:100%;
 object-fit:cover;
+object-position:center;
 display:block
 }
 
@@ -464,7 +470,8 @@ padding:14px;
 background:white;
 display:flex;
 flex-direction:column;
-flex:1
+flex:1;
+min-width:0
 }
 
 .tag{
@@ -476,34 +483,67 @@ border-radius:20px;
 padding:4px 10px;
 font-size:11px;
 font-weight:bold;
-margin-bottom:10px
+margin-bottom:8px
 }
 
 .card h4{
-margin:0 0 8px;
-font-size:16px;
+margin:0 0 6px;
+font-size:15px;
+line-height:1.4;
 color:var(--navy)
 }
 
 .desc{
 font-size:12px;
 color:var(--muted);
-min-height:34px;
 line-height:1.6;
-flex:1
+margin-bottom:10px;
+flex:1;
+overflow-wrap:anywhere
 }
 
 .price{
 font-weight:bold;
 color:var(--navy);
 font-size:15px;
-margin:12px 0
+margin:6px 0 12px
 }
 
 .add{
 width:100%;
 background:var(--navy);
-color:white
+color:white;
+margin-top:auto
+}
+
+/* رسالة صغيرة عند الإضافة للسلة */
+
+.toast{
+position:fixed;
+bottom:22px;
+left:50%;
+transform:translate(-50%,16px);
+background:var(--navy);
+color:white;
+border:1px solid var(--gold);
+padding:11px 18px;
+border-radius:12px;
+font-size:13px;
+font-weight:bold;
+box-shadow:0 10px 25px rgba(7,19,38,.28);
+z-index:2000;
+opacity:0;
+visibility:hidden;
+pointer-events:none;
+transition:opacity .25s ease,transform .25s ease,visibility .25s ease;
+white-space:nowrap;
+max-width:92vw
+}
+
+.toast.show{
+opacity:1;
+visibility:visible;
+transform:translate(-50%,0)
 }
 
 .notice{
@@ -640,19 +680,21 @@ font-size:44px
 
 .grid{grid-template-columns:repeat(2,1fr);gap:12px}
 
-.photo{height:125px;font-size:48px}
+.photo{height:150px;font-size:46px}
 }
 
 @media(max-width:430px){
-.cardbody{padding:12px}
+.photo{height:135px}
 
-.card h4{font-size:15px}
+.cardbody{padding:11px}
 
-.desc{font-size:12px}
+.card h4{font-size:14px}
+
+.desc{font-size:11.5px}
 
 .add{
 font-size:13px;
-padding:11px 8px
+padding:10px 8px
 }
 }
 </style>
@@ -760,6 +802,8 @@ padding:11px 8px
   <span class="muted" style="color:#c3ccda">الطلب لا يصبح مؤكداً إلا بعد مراجعة توافر المنتج وتأكيد المورد.</span>
 </footer>
 
+<div class="toast" id="toastMsg" role="status" aria-live="polite"></div>
+
 <div class="overlay" id="cartOverlay" onclick="if(event.target===this)closeCart()">
   <div class="panel">
     <h2>سلة المشتريات</h2>
@@ -832,6 +876,7 @@ let cart = {};
 let selectedCategory = null;
 let searchQuery = "";
 let sortOrder = "newest";
+let toastTimer = null;
 
 const categoryEmoji = {
   "ملابس وإكسسوارات": "👕",
@@ -862,6 +907,16 @@ function formatPrice(price) {
   return value.toLocaleString("ar-EG") + " ج.م";
 }
 
+function showToast(text) {
+  const toast = document.getElementById("toastMsg");
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.classList.remove("show");
+  }, 2000);
+}
+
 /* تحميل المنتجات من Supabase */
 async function loadProducts() {
   const view = document.getElementById("storeView");
@@ -881,7 +936,6 @@ async function loadProducts() {
 
   products = data || [];
 
-  // إزالة المنتجات التي لم تعد متاحة من السلة
   Object.keys(cart).forEach(id => {
     const product = products.find(p => String(p.id) === String(id));
     if (!product) {
@@ -1058,7 +1112,6 @@ function renderProductCardsHTML(list) {
 function renderStoreView() {
   const view = document.getElementById("storeView");
 
-  // داخل قسم محدد: عرض منتجات القسم فقط
   if (selectedCategory) {
     const list = getFilteredProducts(selectedCategory);
     const emoji = categoryEmoji[selectedCategory] || "🛍️";
@@ -1089,7 +1142,6 @@ function renderStoreView() {
     return;
   }
 
-  // عند البحث في الصفحة الرئيسية: عرض المنتجات المطابقة
   if (searchQuery) {
     const searchResults = getFilteredProducts(null);
     view.innerHTML = `
@@ -1109,7 +1161,6 @@ function renderStoreView() {
     return;
   }
 
-  // الصفحة الرئيسية: عرض الأقسام فقط، كل اتنين جنب بعض فوق بعض
   view.innerHTML = `
     <div class="categories-grid">
       ${ORDERED_CATEGORIES.map(category => {
@@ -1136,7 +1187,7 @@ function addToCart(id) {
   const product = products.find(p => String(p.id) === String(id));
 
   if (!product || Number(product.stock) <= 0) {
-    alert("المنتج غير متاح حاليًا.");
+    showToast("المنتج غير متاح حاليًا.");
     return;
   }
 
@@ -1145,12 +1196,13 @@ function addToCart(id) {
   }
 
   if (cart[id].quantity >= Number(product.stock)) {
-    alert("وصلت للكمية المتاحة من المنتج.");
+    showToast("وصلت للكمية المتاحة من المنتج.");
     return;
   }
 
   cart[id].quantity++;
   renderCart();
+  showToast("تم إضافة المنتج إلى السلة");
 }
 
 function changeQuantity(id, amount) {
@@ -1160,7 +1212,7 @@ function changeQuantity(id, amount) {
   const stock = Number(cart[id].product.stock);
 
   if (newQuantity > stock) {
-    alert("الكمية المطلوبة غير متاحة.");
+    showToast("الكمية المطلوبة غير متاحة.");
     return;
   }
 
@@ -1249,7 +1301,7 @@ function renderCart() {
 /* إتمام الطلب */
 function openCheckout() {
   if (Object.keys(cart).length === 0) {
-    alert("السلة فارغة. أضف منتجات أولًا.");
+    showToast("السلة فارغة. أضف منتجات أولًا.");
     return;
   }
 
@@ -1268,14 +1320,14 @@ function submitOrder() {
   const notes = document.getElementById("custNotes").value.trim();
 
   if (!name || !phone || !address) {
-    alert("من فضلك اكتب الاسم ورقم الهاتف والعنوان.");
+    showToast("من فضلك اكتب الاسم ورقم الهاتف والعنوان.");
     return;
   }
 
   const items = Object.values(cart);
 
   if (items.length === 0) {
-    alert("السلة فارغة.");
+    showToast("السلة فارغة.");
     return;
   }
 
