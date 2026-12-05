@@ -256,7 +256,7 @@ font-size:13px
 display:flex;
 flex-wrap:wrap;
 gap:12px;
-margin-bottom:16px;
+margin-bottom:18px;
 align-items:center
 }
 
@@ -320,12 +320,69 @@ cursor:pointer;
 outline:none
 }
 
-.single-cat-bar{
-margin-bottom:16px;
+/* شبكة الأقسام في الرئيسية: كل اتنين جنب بعض فوق بعض */
+
+.categories-grid{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:16px
+}
+
+.cat-card{
+background:white;
+border:1px solid #e7eaf0;
+border-radius:18px;
+overflow:hidden;
+box-shadow:0 5px 18px #15243b0a;
+cursor:pointer;
+text-align:center;
+padding:0;
+display:flex;
+flex-direction:column;
+transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease
+}
+
+.cat-card:hover{
+transform:translateY(-2px);
+border-color:var(--gold);
+box-shadow:0 8px 22px #15243b14
+}
+
+.cat-card:active{
+transform:scale(.99)
+}
+
+.cat-thumb{
+width:100%;
+height:130px;
+background:linear-gradient(135deg,#eef1f6,#faf8f2);
+display:grid;
+place-items:center;
+font-size:52px
+}
+
+.cat-body{
+padding:14px 12px;
+background:white;
+width:100%
+}
+
+.cat-title{
+margin:0;
+font-size:15px;
+font-weight:bold;
+color:var(--navy)
+}
+
+/* داخل القسم المختار */
+
+.top-bar{
 display:flex;
 align-items:center;
 justify-content:space-between;
-gap:10px
+gap:10px;
+margin-bottom:16px;
+flex-wrap:wrap
 }
 
 .back-btn{
@@ -336,81 +393,29 @@ padding:10px 14px;
 font-size:13px
 }
 
-/* شبكة الأقسام: كل اتنين جنب بعض فوق بعض */
-
-.categories-grid{
-display:grid;
-grid-template-columns:repeat(2,1fr);
-gap:16px
-}
-
-.category-tile{
+.active-cat-banner{
 background:white;
 border:1px solid #e7eaf0;
-border-radius:18px;
-padding:20px;
-display:flex;
-align-items:center;
-gap:14px;
-cursor:pointer;
-box-shadow:0 5px 18px #15243b08;
-transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
-text-align:right;
-width:100%
-}
-
-.category-tile:hover{
-transform:translateY(-2px);
-border-color:var(--gold);
-box-shadow:0 8px 22px #15243b14
-}
-
-.category-tile:active{
-transform:scale(.99)
-}
-
-.category-icon{
-width:50px;
-height:50px;
-border-radius:14px;
-background:#fff4da;
-display:grid;
-place-items:center;
-font-size:25px;
-flex-shrink:0
-}
-
-.category-tile-title{
-margin:0;
-font-size:16px;
-font-weight:bold;
-color:var(--navy)
-}
-
-/* عرض منتجات القسم المختار */
-
-.selected-category-box{
-background:white;
-border:1px solid #e7eaf0;
-border-radius:20px;
-padding:20px;
-box-shadow:0 5px 18px #15243b08
-}
-
-.selected-category-header{
+border-radius:16px;
+padding:14px 18px;
+margin-bottom:18px;
 display:flex;
 align-items:center;
 gap:12px;
-padding-bottom:14px;
-margin-bottom:18px;
-border-bottom:1px solid #edf0f5
+box-shadow:0 4px 14px #15243b08
 }
 
-.selected-category-header h3{
+.active-cat-banner .banner-icon{
+font-size:30px
+}
+
+.active-cat-banner h3{
 margin:0;
-font-size:20px;
+font-size:18px;
 color:var(--navy)
 }
+
+/* بطاقات المنتجات (مطابقة لروح الصورة) */
 
 .grid{
 display:grid;
@@ -419,17 +424,19 @@ gap:16px
 }
 
 .card{
-background:var(--paper);
+background:white;
 border:1px solid #e7eaf0;
 border-radius:18px;
 overflow:hidden;
-box-shadow:0 5px 18px #15243b0a
+box-shadow:0 5px 18px #15243b0a;
+display:flex;
+flex-direction:column
 }
 
 .photo{
 position:relative;
 height:145px;
-background:linear-gradient(135deg,#e9edf3,#f9f7f1);
+background:linear-gradient(135deg,#eef1f6,#f8f7f2);
 display:grid;
 place-items:center;
 font-size:58px
@@ -452,40 +459,51 @@ place-items:center;
 z-index:0
 }
 
-.cardbody{padding:14px;background:white}
+.cardbody{
+padding:14px;
+background:white;
+display:flex;
+flex-direction:column;
+flex:1
+}
+
+.tag{
+display:inline-block;
+align-self:flex-start;
+background:#fff4da;
+color:#76551c;
+border-radius:20px;
+padding:4px 10px;
+font-size:11px;
+font-weight:bold;
+margin-bottom:10px
+}
 
 .card h4{
 margin:0 0 8px;
-font-size:16px
+font-size:16px;
+color:var(--navy)
 }
 
 .desc{
 font-size:12px;
 color:var(--muted);
 min-height:34px;
-line-height:1.6
+line-height:1.6;
+flex:1
 }
 
 .price{
 font-weight:bold;
 color:var(--navy);
-margin:10px 0
+font-size:15px;
+margin:12px 0
 }
 
 .add{
 width:100%;
 background:var(--navy);
 color:white
-}
-
-.tag{
-display:inline-block;
-background:#fff4da;
-color:#76551c;
-border-radius:20px;
-padding:4px 8px;
-font-size:10px;
-margin-bottom:8px
 }
 
 .notice{
@@ -505,7 +523,8 @@ color:#dce4ef;
 text-align:center;
 padding:25px;
 font-size:13px;
-line-height:2
+line-height:2;
+margin-top:24px
 }
 
 .overlay{
@@ -614,53 +633,26 @@ min-height:120px;
 font-size:65px
 }
 
-.categories-grid{
-gap:12px
+.cat-thumb{
+height:110px;
+font-size:44px
 }
 
-.category-tile{
-padding:14px;
-gap:10px
-}
+.grid{grid-template-columns:repeat(2,1fr);gap:12px}
 
-.category-icon{
-width:42px;
-height:42px;
-font-size:21px
-}
-
-.category-tile-title{
-font-size:14px
-}
-
-.selected-category-box{
-padding:14px
-}
-
-.grid{grid-template-columns:repeat(2,1fr)}
-
-.photo{height:115px}
+.photo{height:125px;font-size:48px}
 }
 
 @media(max-width:430px){
-.categories-grid{
-grid-template-columns:1fr
-}
+.cardbody{padding:12px}
 
-.grid{
-grid-template-columns:repeat(2,1fr);
-gap:10px
-}
+.card h4{font-size:15px}
 
-.cardbody{padding:10px}
-
-.card h4{font-size:14px}
-
-.desc{font-size:11px}
+.desc{font-size:12px}
 
 .add{
-font-size:12px;
-padding:10px 6px
+font-size:13px;
+padding:11px 8px
 }
 }
 </style>
@@ -740,7 +732,7 @@ padding:10px 6px
   <div class="section-head">
     <div>
       <h2>أقسام المتجر</h2>
-      <p>اضغط على أي قسم للدخول إليه واختيار من المنتجات المعروضة.</p>
+      <p>اختر القسم المناسب للدخول إلى منتجاته وإضافتها إلى السلة.</p>
     </div>
   </div>
 
@@ -956,7 +948,7 @@ function goCart() {
   openCart();
 }
 
-/* الدخول على قسم أو الرجوع لكل الأقسام */
+/* الدخول على قسم أو الرجوع للصفحة الرئيسية للأقسام */
 function enterCategory(categoryName) {
   selectedCategory = categoryName;
   renderStoreView();
@@ -1066,7 +1058,7 @@ function renderProductCardsHTML(list) {
 function renderStoreView() {
   const view = document.getElementById("storeView");
 
-  // لو العميل دخل على قسم معين
+  // داخل قسم محدد: عرض منتجات القسم فقط
   if (selectedCategory) {
     const list = getFilteredProducts(selectedCategory);
     const emoji = categoryEmoji[selectedCategory] || "🛍️";
@@ -1075,19 +1067,17 @@ function renderStoreView() {
       ? `<div class="grid">${renderProductCardsHTML(list)}</div>`
       : `<p class="muted">${searchQuery
           ? "لا توجد منتجات مطابقة لبحثك في هذا القسم."
-          : "لا توجد منتجات معروضة في هذا القسم حاليًا."}</p>`;
+          : "لا توجد منتجات في هذا القسم حاليًا."}</p>`;
 
     view.innerHTML = `
-      <div class="single-cat-bar">
-        <button type="button" class="back-btn" id="backToCatsBtn">← كل الأقسام</button>
+      <div class="top-bar">
+        <button type="button" class="back-btn" id="backToCatsBtn">← رجوع للأقسام</button>
       </div>
-      <section class="selected-category-box">
-        <div class="selected-category-header">
-          <div class="category-icon" aria-hidden="true">${emoji}</div>
-          <h3>${escapeHTML(selectedCategory)}</h3>
-        </div>
-        ${bodyHTML}
-      </section>
+      <div class="active-cat-banner">
+        <span class="banner-icon" aria-hidden="true">${emoji}</span>
+        <h3>${escapeHTML(selectedCategory)}</h3>
+      </div>
+      ${bodyHTML}
     `;
 
     document.getElementById("backToCatsBtn").addEventListener("click", showAllCategories);
@@ -1099,19 +1089,17 @@ function renderStoreView() {
     return;
   }
 
-  // لو العميل يكتب بحثًا في الصفحة الرئيسية، نعرض نتائج البحث مباشرة
+  // عند البحث في الصفحة الرئيسية: عرض المنتجات المطابقة
   if (searchQuery) {
     const searchResults = getFilteredProducts(null);
     view.innerHTML = `
-      <section class="selected-category-box">
-        <div class="selected-category-header">
-          <div class="category-icon" aria-hidden="true">🔎</div>
-          <h3>نتائج البحث</h3>
-        </div>
-        ${searchResults.length > 0
-          ? `<div class="grid">${renderProductCardsHTML(searchResults)}</div>`
-          : `<p class="muted">لا توجد منتجات مطابقة لبحثك.</p>`}
-      </section>
+      <div class="active-cat-banner">
+        <span class="banner-icon" aria-hidden="true">🔎</span>
+        <h3>نتائج البحث</h3>
+      </div>
+      ${searchResults.length > 0
+        ? `<div class="grid">${renderProductCardsHTML(searchResults)}</div>`
+        : `<p class="muted">لا توجد منتجات مطابقة لبحثك.</p>`}
     `;
     view.querySelectorAll("[data-add]").forEach(button => {
       button.addEventListener("click", function() {
@@ -1121,23 +1109,25 @@ function renderStoreView() {
     return;
   }
 
-  // العرض الأساسي: العشر أقسام كل اتنين جنب بعض فوق بعض
+  // الصفحة الرئيسية: عرض الأقسام فقط، كل اتنين جنب بعض فوق بعض
   view.innerHTML = `
     <div class="categories-grid">
       ${ORDERED_CATEGORIES.map(category => {
         const emoji = categoryEmoji[category] || "🛍️";
         return `
-          <button type="button" class="category-tile" data-open-cat="${escapeHTML(category)}">
-            <div class="category-icon" aria-hidden="true">${emoji}</div>
-            <h3 class="category-tile-title">${escapeHTML(category)}</h3>
+          <button type="button" class="cat-card" data-open-cat="${escapeHTML(category)}">
+            <div class="cat-thumb" aria-hidden="true">${emoji}</div>
+            <div class="cat-body">
+              <h3 class="cat-title">${escapeHTML(category)}</h3>
+            </div>
           </button>
         `;
       }).join("")}
     </div>
   `;
 
-  view.querySelectorAll("[data-open-cat]").forEach(tile => {
-    tile.addEventListener("click", () => enterCategory(tile.dataset.openCat));
+  view.querySelectorAll("[data-open-cat]").forEach(card => {
+    card.addEventListener("click", () => enterCategory(card.dataset.openCat));
   });
 }
 
